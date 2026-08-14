@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use CAMEO, please cite our BMVC 2026 paper."
+title: "CAMEO: Evidence-Grounded Multi-Image Ultrasound Report Generation"
+type: software
+authors:
+  - family-names: Yang
+    given-names: Yuchen
+  - family-names: Wang
+    given-names: Xin
+  - family-names: Wang
+    given-names: Lufan
+  - family-names: Pan
+    given-names: Yinghong
+  - family-names: Feng
+    given-names: Yujuan
+  - family-names: Yang
+    given-names: Yuqing
+    affiliation: Beijing University of Posts and Telecommunications
+repository-code: "https://github.com/NiHaoWoJiaoYYC/Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation"
+license: Apache-2.0
+preferred-citation:
+  type: conference-paper
+  title: "Beyond Report Imitation: Clinically Aware Multi-Image Ultrasound Report Generation from Visible Evidence"
+  authors:
+    - family-names: Yang
+      given-names: Yuchen
+    - family-names: Wang
+      given-names: Xin
+    - family-names: Wang
+      given-names: Lufan
+    - family-names: Pan
+      given-names: Yinghong
+    - family-names: Feng
+      given-names: Yujuan
+    - family-names: Yang
+      given-names: Yuqing
+  collection-title: "British Machine Vision Conference"
+  year: 2026

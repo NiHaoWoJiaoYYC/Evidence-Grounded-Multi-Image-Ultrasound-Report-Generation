@@ -3,11 +3,11 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "llava_med"
-version = "1.5.0"
-description = "Towards GPT-4 like large language and visual assistant."
+name = "cameo-ultrasound"
+version = "0.1.0"
+description = "CAMEO: clinically aware, evidence-grounded multi-image ultrasound report generation (BMVC 2026)."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: Apache Software License",
@@ -43,8 +43,10 @@ dependencies = [
 train = ["deepspeed==0.9.5", "ninja", "wandb"]
 eval = [
     "azure-ai-ml",
+    "bert-score",
     "datasets",
     "fire",
+    "nltk",
     "opencv-python",
     "openpyxl==3.1.2",
     "pillow==9.4.0",
@@ -56,27 +58,17 @@ eval = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/microsoft/LLaVA-Med"
-"Bug Tracker" = "https://github.com/microsoft/LLaVA-Med/issues"
+Homepage = "https://github.com/NiHaoWoJiaoYYC/Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation"
+Paper = "https://github.com/NiHaoWoJiaoYYC/Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation/blob/main/paper/CAMEO_BMVC2026.pdf"
+Issues = "https://github.com/NiHaoWoJiaoYYC/Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation/issues"
 
 [tool.setuptools.packages.find]
 exclude = [
     "assets*",
     "benchmark*",
-    "docs",
-    "dist*",
-    "playground*",
-    "scripts*",
-    "tests*",
-]
-
-[tool.wheel]
-exclude = [
-    "assets*",
-    "benchmark*",
-    "docs",
-    "dist*",
-    "playground*",
+    "configs*",
+    "docs*",
+    "paper*",
     "scripts*",
     "tests*",
 ]
@@ -88,11 +80,9 @@ skip-string-normalization = true
 [tool.pyright]
 exclude = [
     "**/__pycache__",
-    "playground",
     "_results",
     "_data",
     "models",
     "checkpoints",
     "wandb",
-    "docs",
 ]

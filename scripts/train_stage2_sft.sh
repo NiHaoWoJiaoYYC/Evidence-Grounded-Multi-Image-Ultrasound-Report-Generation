@@ -1,40 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export CUDA_VISIBLE_DEVICES=0,1
-export TOKENIZERS_PARALLELISM=false
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/common.sh"
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECT_DIR="${ROOT_DIR}"
+MODEL="$(resolve_model_ref "${STAGE1_MODEL:-checkpoints/stage1_align_ultrasound}")"
+DATA_CONFIG="$(resolve_path "${STAGE2_DATA_CONFIG:-configs/data/stage2_sources.json}")"
+OUT_DIR="$(resolve_path "${STAGE2_SFT_OUT_DIR:-checkpoints/stage2_sft_ultrasound_lora}")"
 
-MODEL="/root/autodl-tmp/LLaVA-Med/checkpoints/Stage1-Ver2"
-OUT_DIR="${PROJECT_DIR}/checkpoints/stage2_sft_ultrasound_lora"
+require_file "${DATA_CONFIG}" "Copy configs/data/stage2_sources.example.json and edit its paths."
 mkdir -p "${OUT_DIR}"
+cd "${CAMEO_ROOT}"
 
-DATA_CONFIG="${PROJECT_DIR}/data2/train/stage2_sources.json"
-
-torchrun --nproc_per_node=2 --master_port=29601\
-  "${PROJECT_DIR}/llava/train/train_stage2_sft.py" \
+torchrun --nproc_per_node="${NPROC_PER_NODE}" --master_port="${MASTER_PORT}" \
+  llava/train/train_stage2_sft.py \
   --model_name_or_path "${MODEL}" \
   --data_config "${DATA_CONFIG}" \
   --output_dir "${OUT_DIR}" \
   --train_mode lora \
-  --lora_r 16 \
-  --lora_alpha 32 \
-  --lora_dropout 0.05 \
+  --lora_r "${LORA_R:-16}" \
+  --lora_alpha "${LORA_ALPHA:-32}" \
+  --lora_dropout "${LORA_DROPOUT:-0.05}" \
   --single_image_strategy stitch \
   --stitch_mode horizontal \
   --pad 8 \
-  --max_length 2048 \
-  --per_device_train_batch_size 1 \
-  --gradient_accumulation_steps 8 \
-  --learning_rate 2e-4 \
-  --num_train_epochs 1 \
-  --warmup_ratio 0.03 \
-  --logging_steps 10 \
-  --save_steps 500 \
-  --dataloader_num_workers 4 \
+  --max_length "${MAX_LENGTH:-2048}" \
+  --per_device_train_batch_size "${PER_DEVICE_BATCH_SIZE:-1}" \
+  --gradient_accumulation_steps "${GRAD_ACCUM:-8}" \
+  --learning_rate "${LEARNING_RATE:-2e-4}" \
+  --num_train_epochs "${NUM_EPOCHS:-1}" \
+  --warmup_ratio "${WARMUP_RATIO:-0.03}" \
+  --logging_steps "${LOGGING_STEPS:-10}" \
+  --save_steps "${SAVE_STEPS:-500}" \
+  --dataloader_num_workers "${DATALOADER_WORKERS:-4}" \
   --bf16 1 \
   --fp16 0 \
   --gradient_checkpointing 1 \
   --ddp_find_unused_parameters 1
+

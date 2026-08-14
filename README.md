@@ -1,441 +1,256 @@
 <div align="center">
 
-# Evidence-Grounded Multi-Image Ultrasound Report Generation
+<img src="assets/cameo_banner.svg" alt="CAMEO banner" width="100%">
 
-<p align="center">
-  A research codebase for building ultrasound-specialized multimodal models with
-  evidence distillation, staged fine-tuning, multi-image reasoning, and clinically aware preference alignment.
-</p>
+# Beyond Report Imitation
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
-  <img src="https://img.shields.io/badge/Transformers-4.36+-FFD21E?logo=huggingface&logoColor=black" alt="Transformers">
-  <img src="https://img.shields.io/badge/Medical%20VLM-Ultrasound-2E8B57" alt="Ultrasound">
-  <img src="https://img.shields.io/badge/Framework-LLaVA--Med-blueviolet" alt="LLaVA-Med">
-</p>
+### Clinically Aware Multi-Image Ultrasound Report Generation from Visible Evidence
+
+**Yuchen Yang<sup>1</sup> · Wang Xin<sup>2</sup> · Lufan Wang<sup>1</sup> · Yinghong Pan<sup>1</sup> · Yujuan Feng<sup>3</sup> · Yuqing Yang<sup>1,*</sup>**
+
+<sup>1</sup> Beijing University of Posts and Telecommunications  
+<sup>2</sup> Peking Union Medical College Hospital, CAMS & PUMC  
+<sup>3</sup> Beijing University of Technology
+
+[![BMVC 2026](https://img.shields.io/badge/BMVC-2026%20Accepted-6D28D9?style=for-the-badge)](https://bmvc2026.bmva.org/)
+[![Paper](https://img.shields.io/badge/Paper-PDF-0F766E?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](paper/CAMEO_BMVC2026.pdf)
+[![Code](https://img.shields.io/badge/Code-Available-2563EB?style=for-the-badge&logo=github)](#reproducing-cameo)
+[![Models](https://img.shields.io/badge/Models-Coming%20Soon-F59E0B?style=for-the-badge)](#release-status)
+
+<p><strong>CAMEO</strong> aligns what an ultrasound model sees, what it learns, and what the evaluation rewards.</p>
+
+[Overview](#overview) · [Method](#cameo) · [Results](#main-results) · [Quick start](#quick-start) · [Reproduction](docs/REPRODUCTION.md) · [Citation](#citation)
 
 </div>
 
----
+> [!IMPORTANT]
+> This repository is a research release and is **not intended for clinical use**. Model outputs must not be used for diagnosis or patient care.
+
+## News
+
+- **August 2026** — Accepted to the **British Machine Vision Conference (BMVC) 2026**.
+- **August 2026** — Training, evidence-distillation, preference-alignment, and evaluation code released.
+- Model checkpoints and derived supervision files will be released after final data and license checks.
 
 ## Overview
 
-This repository extends **LLaVA-Med** for **multi-image ultrasound report generation**.
-The central idea is simple: the original ultrasound report often contains content that is **not fully supported by the archived image pair**, which makes naive report imitation unreliable. Instead of learning from raw report text directly, this project builds an **evidence-grounded pipeline** that first distils visually supported findings, then uses those grounded targets for supervised fine-tuning and preference optimisation.
+Archived ultrasound key frames only partially observe a dynamic examination. A raw clinical report can therefore be correct for the full examination while containing statements that are not verifiable from the images given to a model. Directly imitating that report creates two coupled problems:
 
-In practice, the repository supports four tightly connected workflows:
+1. **Supervision misalignment:** unverifiable report points become apparent visual targets.
+2. **Evaluation misalignment:** reference-matching metrics can reward plausible but unsupported completion.
 
-1. **Dataset preparation** for ultrasound image-report pairs in LLaVA-style format.
-2. **Evidence distillation** to extract clinically meaningful findings that are visually supportable from the available images.
-3. **Stage-wise training** from projector alignment to multi-image supervised fine-tuning and DPO-based preference alignment.
-4. **Evaluation** with both standard text-generation metrics and clinically oriented LLM-assisted error analysis.
+CAMEO reformulates the task as **clinically aware evidence-grounded generation under partial visual observability**. It preserves visible findings, strengthens cross-view attribution, and discourages both unsupported completion and empty conservative templates.
 
----
+<p align="center">
+  <img src="assets/motivation.png" alt="Motivation: supervision and evaluation misalignment" width="96%">
+</p>
 
-## What this project does
+## CAMEO
 
-### Evidence-grounded supervision instead of raw text imitation
-The codebase is designed around the observation that ultrasound reports may include template text, prior knowledge, or clinically inferred statements that are not always directly visible in the provided image pair. To reduce this mismatch, the pipeline converts raw reports into grounded supervision such as:
+<p align="center">
+  <img src="assets/cameo_overview.png" alt="CAMEO framework overview" width="100%">
+</p>
 
-- visible finding points,
-- grounded report-style targets,
-- aggregated VQA samples,
-- comparison and coreference reasoning samples,
-- refusal samples for unsupported claims,
-- preference pairs for clinical alignment.
+The framework is organized around one shared representation: **trusted visible evidence**.
 
-### Native multi-image training
-Unlike many single-image medical VLM workflows, this repository explicitly supports **native two-image ultrasound inputs**, with strict image-count control, study-level sampling, and curriculum-style warm-up before full multi-image SFT.
+| Component | What it does | Why it matters |
+|---|---|---|
+| Evidence distillation | Decomposes raw reports into atomic points and verifies visible support from the paired images | Prevents unverifiable report content from becoming positive visual supervision |
+| Stage I: domain adaptation | Learns ultrasound visual-language primitives from PubMedVision-US | Reduces sonographic domain mismatch |
+| Stage II: cross-view grounding | Trains verification, view attribution, cross-view synthesis, bounded refusal, and grounded reporting | Teaches how evidence is distributed across images |
+| Stage III: preference alignment | Uses clinical-error-oriented preference pairs for DPO | Penalizes omissions, polarity errors, view mismatch, overreach, and template shortcuts |
+| Clinical error evaluation | Measures missed, incorrect, and unsupported report content against trusted evidence | Evaluates clinical behavior beyond lexical overlap |
 
-### Clinically aware alignment
-The DPO stage is not built from random preference pairs. It is constructed with targeted negative types such as:
+### Supervision constructed from visible evidence
 
-- diagnostic overreach,
-- unsupported visibility,
-- polarity flip,
-- omission,
-- template overcompletion,
-- image-condition mismatch.
+CAMEO produces five complementary supervision types:
 
-This makes the alignment stage more relevant to real clinical failure modes.
+- **Evidence QA** — whether a report point is visible.
+- **View-attribution QA** — whether the first image, second image, both, or neither supports it.
+- **Cross-view QA** — how paired views jointly support or limit a finding.
+- **Refusal QA** — when an unsupported claim should be qualified or refused.
+- **Grounded report QA** — a concise report-style summary bounded by visible evidence.
 
----
+The preference set contrasts informative, evidence-bounded responses with clinically plausible failures: omission, unsupported content, clinical-attribute confusion, view mismatch, diagnostic overreach, and template shortcuts.
 
-## Pipeline at a glance
+## Data at a glance
 
-```mermaid
-flowchart LR
-    A[Raw ultrasound images + reports] --> B[Data conversion to LLaVA format]
-    B --> C[Evidence distillation]
-    C --> D1[Grounded SFT targets]
-    C --> D2[Aggregated VQA warm-up data]
-    C --> D3[Preference pairs for DPO]
-    D1 --> E1[Stage 2 SFT]
-    D2 --> E0[Multi-image warm-up]
-    E0 --> E1
-    E1 --> E2[Stage 3 DPO alignment]
-    E2 --> F[Automatic + clinical evaluation]
-```
+| Resource | Role | Scale used in the paper |
+|---|---|---:|
+| PubMedVision-US | Ultrasound domain adaptation and multi-image instruction tuning | 25,631 instruction samples |
+| USReport-Distilled | Evidence-grounded cross-view SFT and primary evaluation | 5,890 train cases · 11,780 images · 17,670 grounded instances · 1,474 test cases |
+| USReport-Pref | Clinically aware preference alignment | 21,869 train · 1,354 validation pairs |
 
----
+Raw clinical data are **not redistributed** in this repository. See [Data formats and preparation](docs/DATA_FORMAT.md) for the expected schemas and directory layout.
 
-## Repository structure
+## Main results
 
-```text
-.
-├── pyproject.toml
-├── scripts/
-│   ├── train_stage1_align.sh
-│   ├── train_stage2_sft.sh
-│   ├── train_stage2_multi_warmup.sh
-│   ├── train_stage2_multi_sft.sh
-│   └── train_dpo.sh
-├── data2/
-│   ├── merge_us_images.py
-│   ├── check_premerge_json_vs_images.py
-│   ├── convert_to_llava.py
-│   ├── merge_to_llava_multimage.py
-│   ├── dedup_llava_merged.py
-│   ├── count_llava_stats.py
-│   ├── rebuild_us_train_kimi.py
-│   ├── ultrasound_distill_full.py
-│   ├── ultrasound_test_distill.py
-│   ├── run_distill.sh
-│   └── run_test_distill.sh
-└── llava/
-    ├── conversation.py
-    ├── constants.py
-    ├── mm_utils.py
-    ├── utils.py
-    ├── model/
-    │   ├── builder.py
-    │   ├── llava_arch.py
-    │   ├── language_model/
-    │   │   └── llava_mistral.py
-    │   ├── multimodal_encoder/
-    │   │   ├── builder.py
-    │   │   └── clip_encoder.py
-    │   └── multimodal_projector/
-    │       └── builder.py
-    ├── train/
-    │   ├── llava_med_data.py
-    │   ├── llava_med_multi_data.py
-    │   ├── llava_med_train_utils.py
-    │   ├── train_stage1_align.py
-    │   ├── train_stage2_sft.py
-    │   ├── train_stage2_multi_sft.py
-    │   ├── llava_med_dpo_train.py
-    │   └── llava_med_dpo_train2.py
-    └── eval2/
-        ├── score_us_en.py
-        ├── clinical_eval_api.py
-        ├── score_report.sh
-        ├── score_vqa.sh
-        └── run_clinical_eval.sh
-```
+### USReport-Distilled
 
-### Key modules
+| Model | Params | BLEU-1 | ROUGE-1 | METEOR | MissScore | MisdiagScore | OverdiagScore | **ClinicalScore** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LLaVA-Med | 7B | 0.17 | 0.21 | 0.16 | 22.35 | 65.28 | 69.64 | 49.19 |
+| Qwen3-VL | 32B | 0.26 | 0.33 | 0.36 | 25.25 | 70.39 | 73.26 | 53.05 |
+| Lingshu | 32B | 0.25 | 0.30 | 0.30 | 26.31 | 69.35 | 75.48 | 53.66 |
+| EchoVLM | 12B | 0.25 | 0.28 | 0.27 | 29.28 | 77.41 | 64.87 | 55.02 |
+| **CAMEO** | **7B** | **0.40** | **0.45** | **0.43** | **56.36** | **82.90** | **90.53** | **74.20** |
 
-| Module | Purpose |
+Relative to EchoVLM, CAMEO raises ClinicalScore from **55.02 to 74.20** while also improving BLEU-1, ROUGE-1, and METEOR. In a blinded 30-case expert study, CAMEO scored **3.57 ± 1.41** on a 1–5 scale; its ClinicalScore correlated with expert ratings at **Spearman ρ = 0.698**.
+
+<p align="center">
+  <img src="assets/qualitative.png" alt="Qualitative comparison of EchoVLM, Stage I plus II, and CAMEO" width="96%">
+</p>
+
+## Release status
+
+| Item | Status |
 |---|---|
-| `data2/` | Data cleaning, image merging, LLaVA-format conversion, evidence distillation, and dataset statistics |
-| `llava/train/` | Dataset builders, collators, staged training scripts, and DPO training |
-| `llava/model/` | LLaVA-Med model wrappers, projector, vision encoder, and language model integration |
-| `llava/eval2/` | Text metrics and LLM-assisted clinical evaluation |
-| `scripts/` | Entry-point shell scripts for the main training stages |
+| Paper | Available in [`paper/CAMEO_BMVC2026.pdf`](paper/CAMEO_BMVC2026.pdf) |
+| Data conversion and evidence distillation | Available |
+| Stage I/II/III training code | Available |
+| Text and clinical evaluation | Available |
+| CAMEO checkpoint | Coming soon |
+| USReport-Distilled / USReport-Pref release | Pending source-license and data-review completion |
 
----
+## Quick start
 
-## Environment setup
-
-### 1. Create the environment
-
-```bash
-conda create -n llava-med-us python=3.10 -y
-conda activate llava-med-us
-```
-
-Install PyTorch according to your CUDA version. For example:
+### 1. Clone and install
 
 ```bash
+git clone https://github.com/NiHaoWoJiaoYYC/Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation.git
+cd Evidence-Grounded-Multi-Image-Ultrasound-Report-Generation
+
+conda create -n cameo python=3.10 -y
+conda activate cameo
+
+# Select the PyTorch build that matches your CUDA installation.
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-```
-
-### 2. Install the project
-
-```bash
 pip install -e ".[train,eval]"
 ```
 
-Some evaluation utilities may also require:
+### 2. Configure paths and credentials
 
 ```bash
-pip install nltk bert-score
+cp .env.example .env
+cp configs/data/stage1_sources.example.json configs/data/stage1_sources.json
+cp configs/data/stage2_sources.example.json configs/data/stage2_sources.json
+cp configs/data/stage2_multi_warmup_sources.example.json configs/data/stage2_multi_warmup_sources.json
+cp configs/data/stage2_multi_sources.example.json configs/data/stage2_multi_sources.json
+
+# Edit .env and the copied JSON files for your machine.
+python scripts/check_setup.py
 ```
 
-### 3. Export API keys
+Never commit `.env` or API keys. Distillation and LLM-assisted evaluation require an OpenAI-compatible endpoint; model training itself does not.
 
-Some distillation and clinical-evaluation scripts call OpenAI-compatible APIs.
-Store credentials in environment variables instead of hard-coding them into scripts.
+### 3. Run the paper pipeline
 
 ```bash
-export DASHSCOPE_API_KEY="your_api_key_here"
-export MOONSHOT_API_KEY="your_api_key_here"
-```
-
----
-
-## Data preparation
-
-### 1. Merge ultrasound images into one folder
-
-```bash
-python data2/merge_us_images.py \
-  --root data2 \
-  --src Liver_report Mammary_report Thyroid_report \
-  --out US_image
-```
-
-### 2. Check whether raw JSON image references are valid
-
-```bash
-python data2/check_premerge_json_vs_images.py \
-  --jsons data2/new_Liver2.json data2/new_Mammary2.json data2/new_Thyroid2.json \
-  --root data2 \
-  --show_split
-```
-
-### 3. Convert raw reports to multi-image LLaVA format
-
-```bash
-python data2/merge_to_llava_multimage.py \
-  --jsons data2/new_Liver2.json data2/new_Mammary2.json data2/new_Thyroid2.json \
-  --image_dir data2/US_image \
-  --out data2/US_json/llava_merged.json \
-  --write_by_split
-```
-
-### 4. Deduplicate merged data
-
-```bash
-python data2/dedup_llava_merged.py \
-  --in data2/US_json/llava_merged.json \
-  --out data2/US_json/llava_merged_dedup.json \
-  --write_by_split
-```
-
-### 5. Count dataset statistics
-
-```bash
-python data2/count_llava_stats.py \
-  --jsons data2/US_json/llava_merged_dedup.json data2/US_json/llava_train.json data2/US_json/llava_val.json data2/US_json/llava_test.json \
-  --image_dir data2/US_image
-```
-
----
-
-## Evidence distillation
-
-This project uses teacher-model distillation to transform original reports into **visually grounded supervision**.
-The output is not just one cleaned report file: it exports multiple training-ready targets for warm-up, SFT, preference learning, and evaluation.
-
-### Full training-set distillation
-
-```bash
-python data2/ultrasound_distill_full.py \
-  --in_json data2/US_json3/US_train1.json \
-  --image_root data2 \
-  --out_meta_jsonl data2/US_json3/us_full_meta.jsonl \
-  --out_agg_json data2/US_json3/us_full_agg.json \
-  --out_sft_json data2/US_json3/us_full_sft.json \
-  --out_pref_json data2/US_json3/us_full_pref.json \
-  --out_reward_json data2/US_json3/us_full_reward.json \
-  --base_url https://dashscope.aliyuncs.com/compatible-mode/v1 \
-  --model qwen3.6-plus \
-  --workers 24
-```
-
-### Test-set distillation
-
-```bash
-python data2/ultrasound_test_distill.py \
-  --in_json data2/US_json/US_test.json \
-  --image_root data2 \
-  --out_meta_jsonl data2/US_test/us_test_meta.jsonl \
-  --out_test_vqa_json data2/US_test/us_test_vqa.json \
-  --out_grounded_report_json data2/US_test/us_test_grounded_report.json \
-  --base_url https://dashscope.aliyuncs.com/compatible-mode/v1 \
-  --model qwen3.6-plus \
-  --workers 24
-```
-
-### Main distillation outputs
-
-| Output | Description |
-|---|---|
-| `us_full_meta.jsonl` | Per-study structured evidence metadata |
-| `us_full_agg.json` | Aggregated VQA samples for warm-up or alignment-style training |
-| `us_full_sft.json` | Grounded report-style and reasoning-oriented SFT data |
-| `us_full_pref.json` | Preference pairs for DPO training |
-| `us_full_reward.json` | Claim-aware reward supervision |
-
----
-
-## Training
-
-The repository follows a staged training pipeline.
-
-```text
-Stage 1  -> projector-only ultrasound concept alignment
-Stage 2  -> single-image supervised fine-tuning
-Warm-up  -> native two-image adaptation with aggregated VQA
-Stage 2+ -> full multi-image supervised fine-tuning
-Stage 3  -> DPO preference alignment
-```
-
-### Stage 1: projector-only alignment
-
-```bash
+# Stage I: ultrasound domain adaptation
 bash scripts/train_stage1_align.sh
-```
 
-This stage freezes the base model and updates only projector-related parameters.
-
-### Stage 2: single-image SFT
-
-```bash
+# Stage IIa: single-image SFT (LoRA), then merge
 bash scripts/train_stage2_sft.sh
-```
+python scripts/merge_lora.py \
+  --base-model checkpoints/stage1_align_ultrasound \
+  --adapter checkpoints/stage2_sft_ultrasound_lora \
+  --output checkpoints/stage2_sft_merged
 
-This stage uses stitched or single-image inputs for ultrasound report/VQA supervision.
-
-### Multi-image warm-up
-
-```bash
+# Stage IIb: native two-image warm-up (LoRA), then merge
 bash scripts/train_stage2_multi_warmup.sh
-```
+python scripts/merge_lora.py \
+  --base-model checkpoints/stage2_sft_merged \
+  --adapter checkpoints/stage2_multi_warmup_lora \
+  --output checkpoints/stage2_multi_warmup_merged
 
-This stage helps the model adapt from single-image behaviour to native two-image inputs before full multi-image SFT.
-
-### Full multi-image SFT
-
-```bash
+# Stage IIc: full cross-view evidence grounding (LoRA), then merge
 bash scripts/train_stage2_multi_sft.sh
-```
+python scripts/merge_lora.py \
+  --base-model checkpoints/stage2_multi_warmup_merged \
+  --adapter checkpoints/stage2_multi_sft_ultrasound_lora \
+  --output checkpoints/stage2_multi_sft_merged
 
-This stage enables native two-image instruction tuning with study-level control, strict image-count filtering, and multi-type QA supervision.
-
-### DPO preference alignment
-
-```bash
+# Stage III: clinically aware preference alignment
 bash scripts/train_dpo.sh
 ```
 
-This stage applies clinically aware preference learning using targeted negative samples such as diagnostic overreach, unsupported visibility, and omission.
+The paper experiments used two 48 GB GPUs. The launchers expose batch size, gradient accumulation, sequence length, GPU count, and checkpoint paths through environment variables; see [the full reproduction guide](docs/REPRODUCTION.md).
 
----
+### 4. Generate a report
 
-## Quick start: minimal training route
-
-If you want to run the main pipeline with the fewest decisions, the recommended order is:
+After merging the final LoRA adapter:
 
 ```bash
-bash scripts/train_stage1_align.sh
-bash scripts/train_stage2_sft.sh
-bash scripts/train_stage2_multi_warmup.sh
-bash scripts/train_stage2_multi_sft.sh
-bash scripts/train_dpo.sh
+python scripts/infer.py \
+  --model checkpoints/cameo-bmvc2026 \
+  --images examples/view_a.png examples/view_b.png \
+  --prompt "Generate a concise ultrasound report using only visible evidence."
 ```
 
----
-
-## Evaluation
-
-### 1. Standard text-generation metrics
+### 5. Evaluate
 
 ```bash
+# Lexical metrics: BLEU-1, ROUGE-1/L, METEOR, BERTScore
+TEST_JSONL=data2/US_test/us_test_grounded_report.json \
+PRED_FILE=outputs/predictions.jsonl \
 bash llava/eval2/score_report.sh
-```
 
-This computes common generation metrics such as:
-
-- BLEU-1
-- ROUGE-1 F1
-- ROUGE-L F1
-- METEOR
-- BERTScore
-
-### 2. Clinical error evaluation
-
-```bash
+# Evidence-grounded clinical error evaluation
+PRED_JSON=outputs/predictions.jsonl \
+TEMPLATE_JSON=data2/US_test/us_test_meta.jsonl \
+IMAGE_ROOT=data2 \
 bash llava/eval2/run_clinical_eval.sh
 ```
 
-The LLM-assisted clinical evaluation script is designed to analyse model outputs from a clinical perspective, focusing on failure modes such as:
+## Reproducing CAMEO
 
-- omission of visible findings,
-- incorrect diagnosis,
-- unsupported additions,
-- clinically unsafe overstatement.
+The concise commands above assume prepared data and merged checkpoints. For a clean deployment, follow:
 
----
+1. [Environment and hardware](docs/REPRODUCTION.md#1-environment-and-hardware)
+2. [Data preparation](docs/REPRODUCTION.md#2-prepare-the-data)
+3. [Evidence distillation](docs/REPRODUCTION.md#3-build-evidence-grounded-supervision)
+4. [Three-stage training](docs/REPRODUCTION.md#4-train-cameo)
+5. [Inference and evaluation](docs/REPRODUCTION.md#5-inference-and-evaluation)
+6. [Troubleshooting](docs/REPRODUCTION.md#6-troubleshooting)
 
-## Notes before running
+## Repository layout
 
-### Path configuration
-The provided shell scripts contain **environment-specific absolute paths** from the original training environment.
-Before running them on your own machine, update:
+```text
+.
+├── assets/                  # README and paper figures
+├── configs/data/            # Portable data-source templates
+├── data2/                   # Conversion and evidence-distillation tools
+├── docs/                    # Reproduction and data-format documentation
+├── llava/
+│   ├── model/               # LLaVA-Med model components
+│   ├── train/               # Stage I/II SFT and Stage III DPO
+│   └── eval2/               # Text and clinical evaluation
+├── paper/                   # BMVC 2026 paper
+├── scripts/                 # Portable launch, merge, inference, and checks
+├── .env.example
+└── pyproject.toml
+```
 
-- `PROJECT_DIR`
-- `MODEL`
-- `OUT_DIR`
-- dataset JSON paths
-- image root paths
-- API-related environment variables
+## Citation
 
-### Data and checkpoints
-This repository is a **research code release**. Raw clinical ultrasound data and large checkpoints may not be included in the public repository snapshot.
-You should prepare your own dataset paths and pretrained checkpoints before launching training.
-
-### DPO script caution
-The bundled `train_dpo.sh` should be checked before direct execution, especially if you modify logging or experiment-management arguments.
-Align the shell script with the current parser in `llava/train/llava_med_dpo_train.py` if needed.
-
----
-
-## Recommended citation
-
-If you use this repository in your research, please cite both the original LLaVA-Med work and this project.
+If this work is useful in your research, please cite:
 
 ```bibtex
-@misc{llava_med,
-  title        = {LLaVA-Med: Training a Large Language-and-Vision Assistant for Biomedicine in One Day},
-  author       = {Chunyuan Li and Cliff Wong and Sheng Zhang and others},
-  year         = {2023},
-  archivePrefix= {arXiv},
-  eprint       = {2306.00890}
-}
-
-@misc{evidence_grounded_ultrasound,
-  title  = {Evidence-Grounded Multi-Image Ultrasound Report Generation},
-  author = {Yang Yuchen},
-  year   = {2026}
+@inproceedings{yang2026cameo,
+  title     = {Beyond Report Imitation: Clinically Aware Multi-Image Ultrasound Report Generation from Visible Evidence},
+  author    = {Yang, Yuchen and Wang, Xin and Wang, Lufan and Pan, Yinghong and Feng, Yujuan and Yang, Yuqing},
+  booktitle = {British Machine Vision Conference},
+  year      = {2026}
 }
 ```
 
----
-
 ## Acknowledgements
 
-This project builds on:
+This project builds on [LLaVA-Med](https://github.com/microsoft/LLaVA-Med) and the broader LLaVA ecosystem. The study uses PubMedVision-US for ultrasound instruction tuning and USReport as the source for evidence-grounded supervision construction.
 
-- **LLaVA-Med** for the biomedical multimodal foundation,
-- **LLaVA / LLaVA-OneVision** for the broader multimodal design inspiration,
-- open-source libraries including **PyTorch**, **Transformers**, **PEFT**, and **Accelerate**.
-
----
+This research was supported by the National Natural Science Foundation of China (grants 82202299, 62203060, and 62403492).
 
 ## Contact
 
-If you are using this repository for research collaboration, reproduction, or extension, feel free to open an issue or adapt this README with your own dataset and checkpoint release details.
+For research questions, reproduction issues, or release updates, please open a GitHub issue or contact **Yuchen Yang** at `3319733548@bupt.edu.cn`.
+

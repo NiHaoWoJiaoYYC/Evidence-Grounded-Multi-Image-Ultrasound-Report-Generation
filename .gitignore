@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Environments and secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# Training artifacts
+checkpoints/
+outputs/
+wandb/
+runs/
+logs/
+*.ckpt
+*.safetensors
+*.bin
+
+# Local data and derived clinical artifacts
+data/
+data2/US_image/
+data2/US_json/
+data2/US_json3/
+data2/US_test/
+*.jsonl.tmp
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

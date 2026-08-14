@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">CAMEO - BMVC 2026</title>
+  <desc id="desc">A visual banner for clinically aware multi-image ultrasound report generation from visible evidence.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07162f"/>
+      <stop offset="0.52" stop-color="#102a56"/>
+      <stop offset="1" stop-color="#123e54"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="0.5" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dbeafe" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#64748b" stop-opacity="0.18"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#020617" flood-opacity="0.38"/>
+    </filter>
+    <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
+      <path d="M42 0H0V42" fill="none" stroke="#93c5fd" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <clipPath id="scanClipA">
+      <path d="M90 106H296V285H90Z"/>
+    </clipPath>
+    <clipPath id="scanClipB">
+      <path d="M318 106H524V285H318Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1600" height="520" rx="34" fill="url(#bg)"/>
+  <rect width="1600" height="520" rx="34" fill="url(#grid)"/>
+  <ellipse cx="460" cy="220" rx="500" ry="370" fill="url(#glow)"/>
+  <path d="M0 458C290 398 493 474 742 432C1016 386 1226 414 1600 332V520H0Z" fill="#0f766e" opacity="0.12"/>
+
+  <!-- Paired ultrasound views -->
+  <g>
+    <rect x="58" y="72" width="510" height="282" rx="26" fill="#071426" stroke="#60a5fa" stroke-opacity="0.65" stroke-width="2"/>
+    <rect x="90" y="106" width="206" height="179" rx="14" fill="#020617" stroke="#bfdbfe" stroke-opacity="0.34"/>
+    <rect x="318" y="106" width="206" height="179" rx="14" fill="#020617" stroke="#bfdbfe" stroke-opacity="0.34"/>
+    <g clip-path="url(#scanClipA)">
+      <path d="M193 104L65 292H321Z" fill="url(#scan)" opacity="0.88"/>
+      <path d="M105 154C148 139 215 141 276 162M97 184C163 164 229 171 292 194M95 218C149 198 222 204 289 229M99 250C153 232 218 238 279 260" fill="none" stroke="#f8fafc" stroke-opacity="0.24" stroke-width="4"/>
+      <ellipse cx="203" cy="207" rx="38" ry="25" fill="#071426" stroke="#e2e8f0" stroke-opacity="0.48" stroke-width="5"/>
+    </g>
+    <g clip-path="url(#scanClipB)">
+      <path d="M421 104L293 292H549Z" fill="url(#scan)" opacity="0.88"/>
+      <path d="M332 149C386 133 453 144 508 164M326 182C382 166 455 174 520 199M330 220C391 201 457 210 514 234M335 251C389 237 457 242 507 262" fill="none" stroke="#f8fafc" stroke-opacity="0.22" stroke-width="4"/>
+      <ellipse cx="441" cy="201" rx="31" ry="22" fill="#020617" stroke="#5eead4" stroke-opacity="0.78" stroke-width="5"/>
+    </g>
+    <circle cx="274" cy="128" r="11" fill="#2563eb"/><text x="274" y="133" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="13" font-weight="700">A</text>
+    <circle cx="502" cy="128" r="11" fill="#0d9488"/><text x="502" y="133" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="13" font-weight="700">B</text>
+    <path d="M138 321H487" stroke="url(#accent)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="173" cy="321" r="10" fill="#60a5fa"/>
+    <circle cx="312" cy="321" r="10" fill="#2dd4bf"/>
+    <circle cx="451" cy="321" r="10" fill="#a78bfa"/>
+  </g>
+
+  <!-- Evidence connection -->
+  <g opacity="0.94">
+    <path d="M562 212C625 212 629 212 681 212" fill="none" stroke="#5eead4" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
+    <path d="M676 197L700 212L676 227Z" fill="#5eead4"/>
+    <circle cx="619" cy="212" r="27" fill="#0f766e" stroke="#99f6e4" stroke-width="2"/>
+    <path d="M606 212L615 221L632 201" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Main title -->
+  <g transform="translate(726 76)">
+    <rect x="0" y="0" width="260" height="42" rx="21" fill="#7c3aed" opacity="0.96"/>
+    <circle cx="25" cy="21" r="8" fill="#ddd6fe"/>
+    <text x="46" y="28" fill="#fff" font-family="Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="1.5">BMVC 2026 · ACCEPTED</text>
+
+    <text x="0" y="126" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="98" font-weight="800" letter-spacing="6">CAMEO</text>
+    <rect x="2" y="146" width="696" height="8" rx="4" fill="url(#accent)"/>
+    <text x="0" y="202" fill="#dbeafe" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700">Clinically Aware Multi-Image</text>
+    <text x="0" y="240" fill="#dbeafe" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700">Evidence-Grounded Orchestration</text>
+    <text x="0" y="286" fill="#94a3b8" font-family="Arial, Helvetica, sans-serif" font-size="21">Ultrasound report generation from visible evidence</text>
+  </g>
+
+  <!-- Stage chips -->
+  <g transform="translate(726 400)" font-family="Arial, Helvetica, sans-serif">
+    <g>
+      <rect width="238" height="66" rx="18" fill="#0b2343" stroke="#60a5fa" stroke-opacity="0.75"/>
+      <circle cx="34" cy="33" r="19" fill="#2563eb"/><text x="34" y="40" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">I</text>
+      <text x="64" y="28" fill="#fff" font-size="17" font-weight="700">Domain</text><text x="64" y="49" fill="#bfdbfe" font-size="16">adaptation</text>
+    </g>
+    <g transform="translate(256 0)">
+      <rect width="260" height="66" rx="18" fill="#0b2c3b" stroke="#2dd4bf" stroke-opacity="0.8"/>
+      <circle cx="34" cy="33" r="19" fill="#0d9488"/><text x="34" y="40" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">II</text>
+      <text x="64" y="28" fill="#fff" font-size="17" font-weight="700">Cross-view</text><text x="64" y="49" fill="#99f6e4" font-size="16">grounding</text>
+    </g>
+    <g transform="translate(534 0)">
+      <rect width="272" height="66" rx="18" fill="#221b46" stroke="#a78bfa" stroke-opacity="0.8"/>
+      <circle cx="34" cy="33" r="19" fill="#7c3aed"/><text x="34" y="40" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">III</text>
+      <text x="64" y="28" fill="#fff" font-size="17" font-weight="700">Preference</text><text x="64" y="49" fill="#ddd6fe" font-size="16">alignment</text>
+    </g>
+  </g>
+</svg>

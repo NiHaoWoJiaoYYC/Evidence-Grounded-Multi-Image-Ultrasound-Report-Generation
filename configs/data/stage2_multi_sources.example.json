@@ -1,0 +1,18 @@
+[
+  {
+    "name": "pubmedvision-us-multi",
+    "data_path": "data/pubmedvision_us/multi_image_train.json",
+    "image_root": "data/pubmedvision_us/images",
+    "sample_ratio": 1.0,
+    "max_samples": null,
+    "shuffle": true
+  },
+  {
+    "name": "usreport-distilled",
+    "data_path": "data2/US_json3/us_full_sft.json",
+    "image_root": "data2",
+    "sample_ratio": 1.0,
+    "max_samples": null,
+    "shuffle": true
+  }
+]
